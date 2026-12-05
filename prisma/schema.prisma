@@ -1,0 +1,113 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+enum InvoiceStatus {
+  DRAFT
+  SENT
+  PARTIALLY_PAID
+  PAID
+  OVERDUE
+}
+
+model Organization {
+  id               String     @id @default(cuid())
+  name             String
+  rcNumber         String
+  tinNumber        String
+  defaultCity      String
+  vatRatePercent   Float      @default(7.5)
+  paymentTermsDays Int        @default(14)
+  createdAt        DateTime   @default(now())
+  users            User[]
+  customers        Customer[]
+  invoices         Invoice[]
+  payments         Payment[]
+}
+
+model User {
+  id             String       @id @default(cuid())
+  email          String       @unique
+  fullName       String
+  passwordHash   String
+  role           String       @default("OWNER")
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  createdAt      DateTime     @default(now())
+}
+
+model Customer {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  name           String
+  email          String
+  phone          String
+  city           String
+  category       String
+  taxId          String?
+  createdAt      DateTime     @default(now())
+  invoices       Invoice[]
+  payments       Payment[]
+
+  @@index([organizationId])
+}
+
+model Invoice {
+  id             String            @id @default(cuid())
+  organizationId String
+  organization   Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  customerId     String
+  customer       Customer          @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  reference      String            @unique
+  issuedDate     DateTime
+  dueDate        DateTime
+  status         InvoiceStatus     @default(SENT)
+  subtotalKobo   BigInt
+  discountKobo   BigInt            @default(0)
+  vatKobo        BigInt
+  totalKobo      BigInt
+  amountPaidKobo BigInt            @default(0)
+  notes          String?
+  createdAt      DateTime          @default(now())
+  lineItems      InvoiceLineItem[]
+  payments       Payment[]
+
+  @@index([organizationId, status])
+  @@index([organizationId, issuedDate])
+  @@index([customerId])
+}
+
+model InvoiceLineItem {
+  id            String  @id @default(cuid())
+  invoiceId     String
+  invoice       Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  description   String
+  quantity      Int
+  unitPriceKobo BigInt
+  lineTotalKobo BigInt
+
+  @@index([invoiceId])
+}
+
+model Payment {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  invoiceId      String
+  invoice        Invoice      @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  customerId     String
+  customer       Customer     @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  amountKobo     BigInt
+  method         String       @default("BANK_TRANSFER")
+  paidAt         DateTime     @default(now())
+  reference      String
+
+  @@index([organizationId])
+  @@index([invoiceId])
+}

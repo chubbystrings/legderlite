@@ -1,0 +1,44 @@
+{
+  "name": "ledgerlite",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "nuxt dev",
+    "build": "nuxt build",
+    "preview": "nuxt preview",
+    "analyze": "nuxi analyze",
+    "measure": "node scripts/measure-route.mjs",
+    "test": "vitest run",
+    "db:migrate": "prisma migrate dev --name init",
+    "db:seed": "tsx prisma/seed.ts",
+    "db:reset": "prisma migrate reset --force && tsx prisma/seed.ts",
+    "postinstall": "nuxt prepare && prisma generate"
+  },
+  "dependencies": {
+    "@faker-js/faker": "^9.5.0",
+    "@pinia/nuxt": "^1.0.3",
+    "@prisma/client": "^6.5.0",
+    "bcryptjs": "^2.4.3",
+    "echarts": "^6.1.0",
+    "lodash": "^4.18.1",
+    "moment": "^2.31.0",
+    "nuxt": "^3.21.11",
+    "pinia": "^4.1.0",
+    "prisma": "^6.5.0",
+    "tsx": "^4.19.3",
+    "vue": "^3.5.0",
+    "vue-router": "^4.5.0",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "@nuxt/test-utils": "^4.4.0",
+    "@types/bcryptjs": "^2.4.6",
+    "@types/lodash": "^4.17.13",
+    "@types/node": "^22.0.0",
+    "@vue/test-utils": "^2.6.0",
+    "happy-dom": "^20.0.11",
+    "rollup-plugin-visualizer": "^7.3.0",
+    "typescript": "^5.7.0",
+    "vitest": "^5.1.2"
+  }
+}
