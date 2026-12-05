@@ -35,14 +35,25 @@ describe('Payments status transition and org-scoped API access', () => {
       id: string
       organizationId: string
       totalKobo: number
+      amountPaidKobo: number
+      balanceDueKobo: number
       status: string
     }>
     expect(org1Invoices.length).toBeGreaterThan(0)
 
-    const target = org1Invoices.find((inv) => inv.totalKobo > 20_000_00) ?? org1Invoices[0]
-    const partialPaymentKobo = Math.max(100_00, Math.round(target.totalKobo * 0.25))
+    const target =
+      org1Invoices.find((inv) => inv.balanceDueKobo > 200_00 && inv.amountPaidKobo === 0) ??
+      org1Invoices.find((inv) => inv.balanceDueKobo > 200_00)
 
-    const payRes = await fetch(url(`/api/invoices/${target.id}/payments`), {
+    expect(target).toBeTruthy()
+    const invoice = target!
+
+    const desiredPartialKobo = Math.max(100_00, Math.round(invoice.totalKobo * 0.25))
+    const partialPaymentKobo = Math.min(desiredPartialKobo, Math.floor(invoice.balanceDueKobo / 2))
+    expect(partialPaymentKobo).toBeGreaterThan(0)
+    expect(partialPaymentKobo).toBeLessThan(invoice.balanceDueKobo)
+
+    const payRes = await fetch(url(`/api/invoices/${invoice.id}/payments`), {
       method: 'POST',
       headers: {
         'content-type': 'application/json',
@@ -61,7 +72,7 @@ describe('Payments status transition and org-scoped API access', () => {
     const orgsRes = await fetch(url('/api/orgs'), { headers: { cookie } })
     const orgsJson = await orgsRes.json()
     const secondOrg = (orgsJson.organizations as Array<{ id: string }>).find(
-      (o) => o.id !== target.organizationId,
+      (o) => o.id !== invoice.organizationId,
     )
     expect(secondOrg).toBeTruthy()
 
@@ -76,7 +87,7 @@ describe('Payments status transition and org-scoped API access', () => {
     expect(switchRes.status).toBe(200)
     const nextCookie = (switchRes.headers.get('set-cookie') || setCookie).split(';')[0]
 
-    const foreignInvoiceRes = await fetch(url(`/api/invoices/${target.id}`), {
+    const foreignInvoiceRes = await fetch(url(`/api/invoices/${invoice.id}`), {
       headers: { cookie: nextCookie },
     })
     expect(foreignInvoiceRes.status).toBe(404)
